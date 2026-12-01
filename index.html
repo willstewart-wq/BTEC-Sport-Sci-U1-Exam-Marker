@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formal Exam Marker & Self-Mark Moderator</title>
+  <!-- Client-side PDF creation & merging + ZIP bundling -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --navy: #14213d;
+      --navy-light: #1f325c;
+      --accent: #0f4c81;
+      --accent-hover: #0b3963;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #d8dee9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --green-text: #065f46;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+      --red-bg: #fef2f2;
+      --red-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 4rem;
+    }
+
+    header {
+      background-color: var(--navy);
+      color: #ffffff;
+      padding: 1.5rem 2rem;
+      border-bottom: 4px solid #fca311;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      margin-top: 0.25rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      color: var(--navy);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+
+    .dropzone {
+      border: 2px dashed #b6c2d2;
+      border-radius: 8px;
+      padding: 1.25rem;
+      background: #f8fafc;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .dropzone:hover {
+      border-color: var(--accent);
+      background: #f1f5f9;
+    }
+
+    .dropzone input[type="file"] {
+      width: 100%;
+      font-size: 0.9rem;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-success {
+      background: #047857;
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #065f46;
+    }
+
+    .btn-sm {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-box {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status-box.info {
+      display: block;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .status-box.error {
+      display: block;
+      background: var(--red-bg);
+      border: 1px solid #fecaca;
+      color: var(--red-text);
+    }
+
+    .status-box.success {
+      display: block;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green-text);
+    }
+
+    .student-panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      margin-top: 1.5rem;
+      overflow: hidden;
+    }
+
+    .student-header {
+      background: #f8fafc;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .score-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .badge {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .badge-teacher {
+      background: var(--navy);
+      color: #ffffff;
+    }
+
+    .badge-self {
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+
+    .student-body {
+      padding: 1.5rem;
+    }
+
+    .question-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+
+    .question-item.full-marks {
+      border-left: 5px solid #10b981;
+      background: #fafdfb;
+    }
+
+    .question-item.partial-marks {
+      border-left: 5px solid #f59e0b;
+      background: #fffdf7;
+    }
+
+    .q-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .q-title {
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 0.98rem;
+    }
+
+    .q-mark-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .q-mark-controls input {
+      width: 72px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .q-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .q-meta strong {
+      color: var(--text);
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Formal Exam Marker &amp; Self-Mark Moderator</h1>
+      <p>Upload an official Mark Scheme PDF and student exam scripts (including student self-marked scripts) to moderate marks, generate corrective feedback, and print marked packets.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Setup & Upload Card -->
+    <section class="card">
+      <h2>1. Exam Setup &amp; Document Upload</h2>
+
+      <div class="grid-2" style="margin-bottom: 1.25rem;">
+        <div>
+          <label for="apiKey">Gemini API Key</label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="password" id="apiKey" placeholder="AIzaSy..." autocomplete="off" />
+            <button type="button" class="btn btn-secondary btn-sm" id="clearKeyBtn" title="Remove saved key from this browser">Clear</button>
+          </div>
+          <p class="hint">Stored locally in your browser only. Never uploaded to GitHub.</p>
+        </div>
+
+        <div>
+          <label for="modelSelect">Marking Model</label>
+          <select id="modelSelect">
+            <option value="gemini-2.5-pro" selected>gemini-2.5-pro (Recommended for handwriting &amp; complex mark schemes)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Faster batch processing)</option>
+          </select>
+          <p class="hint">Reads handwritten diagrams, ticks/crosses, and typed text natively.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="dropzone">
+          <label for="markSchemeInput">Official Mark Scheme (PDF)</label>
+          <input type="file" id="markSchemeInput" accept="application/pdf" />
+          <p class="hint" id="markSchemeName">Select the official mark scheme PDF.</p>
+        </div>
+
+        <div class="dropzone">
+          <label for="studentScriptsInput">Student Exam Scripts (One or Multiple PDFs)</label>
+          <input type="file" id="studentScriptsInput" accept="application/pdf" multiple />
+          <p class="hint" id="studentScriptsCount">Upload student scripts (supports student self-marked papers).</p>
+        </div>
+      </div>
+
+      <div class="actions-bar">
+        <button type="button" class="btn btn-primary" id="markBtn">
+          Mark &amp; Moderate Uploaded Scripts
+        </button>
+
+        <button type="button" class="btn btn-success" id="downloadAllZipBtn" style="display: none;">
+          Download All Marked Scripts (.ZIP for Batch Printing)
+        </button>
+      </div>
+
+      <div id="statusBox" class="status-box"></div>
+    </section>
+
+    <!-- Results Container -->
+    <section id="resultsContainer"></section>
+  </main>
+
+  <script>
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+
+    // Application State
+    const state = {
+      results: [] // { id, fileName, originalBytes, evaluation }
+    };
+
+    // DOM Elements
+    const apiKeyInput = document.getElementById("apiKey");
+    const clearKeyBtn = document.getElementById("clearKeyBtn");
+    const modelSelect = document.getElementById("modelSelect");
+    const markSchemeInput = document.getElementById("markSchemeInput");
+    const studentScriptsInput = document.getElementById("studentScriptsInput");
+    const markBtn = document.getElementById("markBtn");
+    const downloadAllZipBtn = document.getElementById("downloadAllZipBtn");
+    const statusBox = document.getElementById("statusBox");
+    const resultsContainer = document.getElementById("resultsContainer");
+
+    // Load saved API key
+    const savedKey = localStorage.getItem("gemini_exam_marker_key");
+    if (savedKey) apiKeyInput.value = savedKey;
+
+    apiKeyInput.addEventListener("input", () => {
+      localStorage.setItem("gemini_exam_marker_key", apiKeyInput.value.trim());
+    });
+
+    clearKeyBtn.addEventListener("click", () => {
+      apiKeyInput.value = "";
+      localStorage.removeItem("gemini_exam_marker_key");
+      showStatus("Saved API key cleared from browser.", "info");
+    });
+
+    markSchemeInput.addEventListener("change", () => {
+      const f = markSchemeInput.files[0];
+      document.getElementById("markSchemeName").textContent = f ? `Selected: ${f.name}` : "Select the official mark scheme PDF.";
+    });
+
+    studentScriptsInput.addEventListener("change", () => {
+      const count = studentScriptsInput.files.length;
+      document.getElementById("studentScriptsCount").textContent = count > 0
+        ? `${count} student script(s) selected.`
+        : "Upload student scripts (supports student self-marked papers).";
+    });
+
+    function showStatus(message, type = "info") {
+      statusBox.textContent = message;
+      statusBox.className = `status-box ${type}`;
+    }
+
+    function hideStatus() {
+      statusBox.className = "status-box";
+      statusBox.textContent = "";
+    }
+
+    // Read File as Base64 + ArrayBuffer safely
+    function readPdfFile(file) {
+      return new Promise((resolve, reject) => {
+        const readerBuffer = new FileReader();
+        readerBuffer.onload = () => {
+          const arrayBuffer = readerBuffer.result;
+          const readerBase64 = new FileReader();
+          readerBase64.onload = () => {
+            const base64 = readerBase64.result.split(",")[1];
+            resolve({ arrayBuffer, base64 });
+          };
+          readerBase64.onerror = () => reject(new Error(`Failed to encode ${file.name}`));
+          readerBase64.readAsDataURL(file);
+        };
+        readerBuffer.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+        readerBuffer.readAsArrayBuffer(file);
+      });
+    }
+
+    // Gemini Structured Output Schema
+    const EXAM_EVALUATION_SCHEMA = {
+      type: "OBJECT",
+      properties: {
+        student_name: {
+          type: "STRING",
+          description: "Student's name extracted from the front cover of the script, or 'Unknown Student' if blank."
+        },
+        exam_title: {
+          type: "STRING",
+          description: "Title or subject of the exam paper extracted from the document."
+        },
+        is_self_marked: {
+          type: "BOOLEAN",
+          description: "True if the student has annotated or marked their own script prior to submission."
+        },
+        total_max_marks: {
+          type: "INTEGER",
+          description: "Total available marks across all questions."
+        },
+        total_student_self_mark: {
+          type: "INTEGER",
+          nullable: true,
+          description: "Total score calculated by the student if present on the script; otherwise null."
+        },
+        total_teacher_mark: {
+          type: "INTEGER",
+          description: "Sum of formal teacher marks awarded across all questions."
+        },
+        overall_teacher_comment: {
+          type: "STRING",
+          description: "Constructive, formal teacher summary highlighting strengths and priority areas for improvement."
+        },
+        questions: {
+          type: "ARRAY",
+          description: "Ordered question-by-question breakdown of marks and feedback.",
+          items: {
+            type: "OBJECT",
+            properties: {
+              question_number: {
+                type: "STRING",
+                description: "Question identifier as shown on the exam paper (e.g., '1a', '2(ii)', '3')."
+              },
+              question_topic: {
+                type: "STRING",
+                description: "Brief 3-6 word summary of what the question is testing."
+              },
+              max_marks: {
+                type: "INTEGER",
+                description: "Maximum marks available for this question according to the mark scheme."
+              },
+              student_self_mark: {
+                type: "INTEGER",
+                nullable: true,
+                description: "The mark the student awarded themselves on the script (if self-marked). Null if no self-mark is visible."
+              },
+              teacher_mark: {
+                type: "INTEGER",
+                description: "The formal teacher mark awarded strictly according to the mark scheme."
+              },
+              student_answer_summary: {
+                type: "STRING",
+                description: "Concise summary of what the student wrote or drew on the script."
+              },
+              self_mark_moderation_note: {
+                type: "STRING",
+                description: "Comparison between the student's self-mark and the formal teacher mark (e.g., 'Agreed with student self-mark', 'Moderated down: missed key term', or 'No self-mark detected')."
+              },
+              feedback_and_correct_answer: {
+                type: "STRING",
+                description: "If teacher_mark < max_marks, clearly explain what was missing or incorrect and state what the correct answer should be to achieve full marks per the mark scheme. If full marks were achieved, return 'Full marks achieved.'"
+              }
+            },
+            required: [
+              "question_number",
+              "question_topic",
+              "max_marks",
+              "teacher_mark",
+              "student_answer_summary",
+              "self_mark_moderation_note",
+              "feedback_and_correct_answer"
+            ]
+          }
+        }
+      },
+      required: [
+        "student_name",
+        "exam_title",
+        "is_self_marked",
+        "total_max_marks",
+        "total_teacher_mark",
+        "overall_teacher_comment",
+        "questions"
+      ]
+    };
+
+    const SYSTEM_INSTRUCTION = `
+You are a senior subject examiner and classroom teacher performing formal marking and moderation.
+You will be provided with two PDF documents:
+1. The Official Mark Scheme.
+2. A Student's Exam Script (which may contain handwritten answers, diagrams, and student self-marking annotations such as ticks, crosses, green/red pen corrections, or self-awarded scores).
+
+Your responsibilities:
+1. Evaluate every question on the student's script strictly against the Official Mark Scheme.
+2. Identify any self-marking already completed by the student (self-awarded numbers, ticks, crosses, or margin totals) and record student_self_mark per question.
+3. Assign the formal teacher_mark strictly based on what the student originally wrote as their exam attempt—do not award marks for answers the student copied down during self-marking corrections unless clearly part of their original attempt.
+4. Explain any discrepancy between the student's self-mark and your formal teacher mark in self_mark_moderation_note.
+5. Whenever teacher_mark is less than max_marks, provide clear, actionable feedback in feedback_and_correct_answer explaining what the correct answer should be according to the mark scheme so the student can learn from the returned script.
+6. Ensure total_teacher_mark equals the exact sum of teacher_mark across all questions, and total_max_marks equals the exact sum of max_marks.
+`.trim();
+
+    async function gradeExamWithGemini(markSchemeBase64, studentScriptBase64, apiKey, modelName) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const payload = {
+        systemInstruction: {
+          parts: [{ text: SYSTEM_INSTRUCTION }]
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "application/pdf",
+                  data: markSchemeBase64
+                }
+              },
+              {
+                inlineData: {
+                  mimeType: "application/pdf",
+                  data: studentScriptBase64
+                }
+              },
+              {
+                text: "Document 1 is the Official Mark Scheme. Document 2 is the Student Exam Script. Mark every question accurately, audit any student self-marking, and provide model-answer feedback for every question where full marks were not achieved."
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: "application/json",
+          responseSchema: EXAM_EVALUATION_SCHEMA
+        }
+      };
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const msg = errData?.error?.message || `API Error (${response.status})`;
+        throw new Error(msg);
+      }
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        throw new Error("No evaluation returned from Gemini.");
+      }
+
+      const evaluation = JSON.parse(rawText);
+
+      // Enforce exact arithmetic consistency
+      evaluation.total_max_marks = evaluation.questions.reduce((acc, q) => acc + Number(q.max_marks || 0), 0);
+      evaluation.total_teacher_mark = evaluation.questions.reduce((acc, q) => acc + Number(q.teacher_mark || 0), 0);
+      const selfMarks = evaluation.questions
+        .map(q => q.student_self_mark)
+        .filter(v => v !== null && v !== undefined && !Number.isNaN(Number(v)));
+      evaluation.total_student_self_mark = selfMarks.length > 0
+        ? selfMarks.reduce((acc, v) => acc + Number(v), 0)
+        : null;
+
+      return evaluation;
+    }
+
+    // Sanitize Unicode characters so StandardFonts.Helvetica (WinAnsi) never throws
+    function sanitizeForWinAnsi(str) {
+      if (!str) return "";
+      const map = {
+        "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+        "\u2013": "-", "\u2014": "--", "\u2026": "...", "\u2022": "*",
+        "\u2192": "->", "\u2190": "<-", "\u2194": "<->", "\u21d2": "=>",
+        "\u2248": "~=", "\u2260": "!=", "\u2264": "<=", "\u2265": ">=",
+        "\u00b0": " deg", "\u00d7": "x", "\u00f7": "/", "\u00b1": "+/-",
+        "\u2713": "[Tick]", "\u2714": "[Tick]", "\u2717": "[Cross]", "\u2718": "[Cross]",
+        "\u0394": "Delta ", "\u03b8": "theta", "\u03c0": "pi", "\u03bb": "lambda",
+        "\u03bc": "u", "\u03a9": "Ohm", "\u00b2": "^2", "\u00b3": "^3"
+      };
+      let cleaned = String(str);
+      for (const [k, v] of Object.entries(map)) {
+        cleaned = cleaned.split(k).join(v);
+      }
+      // Strip any remaining characters outside WinAnsi printable range
+      return cleaned.replace(/[^\x20-\x7E\xA0-\xFF\n]/g, "?");
+    }
+
+    // Word-wrap helper for pdf-lib
+    function wrapText(text, font, fontSize, maxWidth) {
+      const safeText = sanitizeForWinAnsi(text);
+      const paragraphs = safeText.split(/\r?\n/);
+      const lines = [];
+
+      for (const para of paragraphs) {
+        if (!para.trim()) {
+          lines.push("");
+          continue;
+        }
+        const words = para.split(/\s+/);
+        let currentLine = "";
+
+        for (const word of words) {
+          const candidate = currentLine ? `${currentLine} ${word}` : word;
+          const width = font.widthOfTextAtSize(candidate, fontSize);
+          if (width <= maxWidth) {
+            currentLine = candidate;
+          } else {
+            if (currentLine) lines.push(currentLine);
+            // Break single extra-long tokens if needed
+            if (font.widthOfTextAtSize(word, fontSize) > maxWidth) {
+              let chunk = "";
+              for (const ch of word) {
+                if (font.widthOfTextAtSize(chunk + ch, fontSize) <= maxWidth) {
+                  chunk += ch;
+                } else {
+                  lines.push(chunk);
+                  chunk = ch;
+                }
+              }
+              currentLine = chunk;
+            } else {
+              currentLine = word;
+            }
+          }
+        }
+        if (currentLine) lines.push(currentLine);
+      }
+      return lines;
+    }
+
+    // Build Formal Teacher Mark & Feedback Cover Sheet(s) + Merge with Original Student PDF
+    async function buildPrintableMarkedPdf(evaluation, originalStudentArrayBuffer) {
+      // Load original student PDF (slice avoids detached ArrayBuffer issues on repeated downloads)
+      const finalPdf = await PDFDocument.load(originalStudentArrayBuffer.slice(0));
+      const fontRegular = await finalPdf.embedFont(StandardFonts.Helvetica);
+      const fontBold = await finalPdf.embedFont(StandardFonts.HelveticaBold);
+      const fontItalic = await finalPdf.embedFont(StandardFonts.HelveticaOblique);
+
+      // A4 dimensions in points
+      const pageWidth = 595.28;
+      const pageHeight = 841.89;
+      const margin = 40;
+      const contentWidth = pageWidth - margin * 2;
+      const bottomLimit = 52;
+
+      let insertIndex = 0;
+      let page = finalPdf.insertPage(insertIndex++, [pageWidth, pageHeight]);
+      let cursorY = pageHeight - margin;
+
+      function drawHeader(isContinuation = false) {
+        page.drawText(
+          isContinuation
+            ? "FORMAL TEACHER MARK & FEEDBACK RECORD (CONTINUED)"
+            : "FORMAL TEACHER MARK & FEEDBACK RECORD",
+          {
+            x: margin,
+            y: cursorY - 12,
+            size: 13,
+            font: fontBold,
+            color: rgb(0.08, 0.13, 0.24)
+          }
+        );
+        cursorY -= 20;
+        page.drawLine({
+          start: { x: margin, y: cursorY },
+          end: { x: pageWidth - margin, y: cursorY },
+          thickness: 1.5,
+          color: rgb(0.08, 0.13, 0.24)
+        });
+        cursorY -= 16;
+      }
+
+      function ensureSpace(requiredHeight) {
+        if (cursorY - requiredHeight < bottomLimit) {
+          page = finalPdf.insertPage(insertIndex++, [pageWidth, pageHeight]);
+          cursorY = pageHeight - margin;
+          drawHeader(true);
+        }
+      }
+
+      drawHeader(false);
+
+      // Student & Score Summary Box
+      const boxHeight = 76;
+      page.drawRectangle({
+        x: margin,
+        y: cursorY - boxHeight,
+        width: contentWidth,
+        height: boxHeight,
+        color: rgb(0.96, 0.97, 0.98),
+        borderColor: rgb(0.78, 0.82, 0.87),
+        borderWidth: 1
+      });
+
+      const todayStr = new Date().toLocaleDateString("en-GB");
+      const pct = evaluation.total_max_marks > 0
+        ? ((evaluation.total_teacher_mark / evaluation.total_max_marks) * 100).toFixed(1)
+        : "0.0";
+
+      page.drawText("Student Name:", { x: margin + 12, y: cursorY - 18, size: 10, font: fontBold, color: rgb(0.1, 0.1, 0.1) });
+      page.drawText(sanitizeForWinAnsi(evaluation.student_name), { x: margin + 92, y: cursorY - 18, size: 10, font: fontRegular, color: rgb(0.1, 0.1, 0.1) });
+
+      page.drawText("Date Marked:", { x: margin + 340, y: cursorY - 18, size: 10, font: fontBold, color: rgb(0.1, 0.1, 0.1) });
+      page.drawText(todayStr, { x: margin + 412, y: cursorY - 18, size: 10, font: fontRegular, color: rgb(0.1, 0.1, 0.1) });
+
+      page.drawText("Assessment:", { x: margin + 12, y: cursorY - 36, size: 10, font: fontBold, color: rgb(0.1, 0.1, 0.1) });
+      const titleTrunc = sanitizeForWinAnsi(evaluation.exam_title).slice(0, 72);
+      page.drawText(titleTrunc, { x: margin + 92, y: cursorY - 36, size: 10, font: fontRegular, color: rgb(0.1, 0.1, 0.1) });
+
+      let scoreSummary = `Formal Teacher Mark: ${evaluation.total_teacher_mark} / ${evaluation.total_max_marks} (${pct}%)`;
+      if (evaluation.total_student_self_mark !== null && evaluation.total_student_self_mark !== undefined) {
+        scoreSummary += `   |   Student Self-Mark: ${evaluation.total_student_self_mark} / ${evaluation.total_max_marks}`;
+      }
+      page.drawText(sanitizeForWinAnsi(scoreSummary), {
+        x: margin + 12,
+        y: cursorY - 58,
+        size: 11,
+        font: fontBold,
+        color: rgb(0.06, 0.3, 0.51)
+      });
+
+      cursorY -= (boxHeight + 18);
+
+      // Overall Teacher Comment
+      page.drawText("Overall Teacher Feedback:", { x: margin, y: cursorY, size: 10.5, font: fontBold, color: rgb(0.08, 0.13, 0.24) });
+      cursorY -= 14;
+      const overallLines = wrapText(evaluation.overall_teacher_comment, fontRegular, 9.5, contentWidth);
+      for (const line of overallLines) {
+        ensureSpace(14);
+        page.drawText(line, { x: margin, y: cursorY, size: 9.5, font: fontRegular, color: rgb(0.15, 0.15, 0.15) });
+        cursorY -= 13;
+      }
+
+      cursorY -= 10;
+      ensureSpace(24);
+      page.drawText("Question-by-Question Mark Allocation & Corrective Feedback", {
+        x: margin,
+        y: cursorY,
+        size: 11,
+        font: fontBold,
+        color: rgb(0.08, 0.13, 0.24)
+      });
+      cursorY -= 14;
+
+      // Render Each Question Card
+      for (const q of evaluation.questions) {
+        const fullMarks = Number(q.teacher_mark) >= Number(q.max_marks);
+        const selfPart = (q.student_self_mark !== null && q.student_self_mark !== undefined)
+          ? ` | Self-Mark: ${q.student_self_mark}/${q.max_marks}`
+          : "";
+        const qHeaderStr = `Q${q.question_number}: ${q.question_topic}   [Teacher Mark: ${q.teacher_mark} / ${q.max_marks}${selfPart}]`;
+        const qHeaderLines = wrapText(qHeaderStr, fontBold, 9.5, contentWidth - 16);
+
+        const showMod = evaluation.is_self_marked || (q.student_self_mark !== null && q.student_self_mark !== undefined);
+        const modLines = showMod
+          ? wrapText(`Moderation Note: ${q.self_mark_moderation_note}`, fontItalic, 8.5, contentWidth - 16)
+          : [];
+
+        const feedbackRaw = fullMarks
+          ? "Result: Full marks achieved per the mark scheme."
+          : `Correct Answer & Feedback: ${q.feedback_and_correct_answer}`;
+        const feedbackLines = wrapText(feedbackRaw, fontRegular, 9, contentWidth - 16);
+
+        const headerBoxHeight = qHeaderLines.length * 13 + 8;
+        const bodyBoxHeight = (modLines.length * 12) + (feedbackLines.length * 12.5) + 10;
+        const totalCardHeight = headerBoxHeight + bodyBoxHeight;
+
+        ensureSpace(totalCardHeight + 10);
+
+        // Header fill (soft green if full marks, soft amber if marks dropped)
+        page.drawRectangle({
+          x: margin,
+          y: cursorY - headerBoxHeight,
+          width: contentWidth,
+          height: headerBoxHeight,
+          color: fullMarks ? rgb(0.91, 0.96, 0.92) : rgb(1.0, 0.95, 0.88),
+          borderColor: rgb(0.75, 0.78, 0.82),
+          borderWidth: 0.8
+        });
+
+        let textY = cursorY - 13;
+        for (const hLine of qHeaderLines) {
+          page.drawText(hLine, { x: margin + 8, y: textY, size: 9.5, font: fontBold, color: rgb(0.1, 0.1, 0.1) });
+          textY -= 13;
+        }
+
+        cursorY -= headerBoxHeight;
+
+        // Body box
+        page.drawRectangle({
+          x: margin,
+          y: cursorY - bodyBoxHeight,
+          width: contentWidth,
+          height: bodyBoxHeight,
+          color: rgb(1, 1, 1),
+          borderColor: rgb(0.75, 0.78, 0.82),
+          borderWidth: 0.8
+        });
+
+        let bodyY = cursorY - 12;
+        for (const mLine of modLines) {
+          page.drawText(mLine, { x: margin + 8, y: bodyY, size: 8.5, font: fontItalic, color: rgb(0.32, 0.35, 0.4) });
+          bodyY -= 12;
+        }
+
+        for (const fLine of feedbackLines) {
+          page.drawText(fLine, { x: margin + 8, y: bodyY, size: 9, font: fontRegular, color: rgb(0.12, 0.12, 0.12) });
+          bodyY -= 12.5;
+        }
+
+        cursorY -= (bodyBoxHeight + 8);
+      }
+
+      // Add footers to the newly inserted feedback cover pages
+      for (let i = 0; i < insertIndex; i++) {
+        const p = finalPdf.getPage(i);
+        p.drawText(
+          `Generated on ${todayStr} | Teacher Feedback Sheet ${i + 1} of ${insertIndex} (Student Script Follows)`,
+          {
+            x: margin,
+            y: 24,
+            size: 8,
+            font: fontItalic,
+            color: rgb(0.45, 0.45, 0.45)
+          }
+        );
+      }
+
+      return await finalPdf.save();
+    }
+
+    function triggerDownload(bytes, filename, mimeType = "application/pdf") {
+      const blob = new Blob([bytes], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function openForPrinting(bytes) {
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+    }
+
+    // Render Editable Teacher Review Cards
+    function renderResults() {
+      resultsContainer.innerHTML = "";
+      downloadAllZipBtn.style.display = state.results.length > 1 ? "inline-flex" : "none";
+
+      state.results.forEach((item, idx) => {
+        const ev = item.evaluation;
+        const panel = document.createElement("div");
+        panel.className = "student-panel";
+
+        const selfScoreText = (ev.total_student_self_mark !== null && ev.total_student_self_mark !== undefined)
+          ? `Student Self-Mark: ${ev.total_student_self_mark} / ${ev.total_max_marks}`
+          : "Not Self-Marked";
+
+        panel.innerHTML = `
+          <div class="student-header">
+            <div>
+              <strong style="font-size: 1.05rem; color: var(--navy);">${escapeHtml(ev.student_name)}</strong>
+              <span style="color: var(--muted); font-size: 0.85rem; margin-left: 0.5rem;">(${escapeHtml(item.fileName)})</span>
+            </div>
+            <div class="score-badges">
+              <span class="badge badge-self">${selfScoreText}</span>
+              <span class="badge badge-teacher" id="teacherTotalBadge_${idx}">
+                Formal Teacher Mark: ${ev.total_teacher_mark} / ${ev.total_max_marks}
+              </span>
+            </div>
+          </div>
+
+          <div class="student-body">
+            <div class="grid-2" style="margin-bottom: 1rem;">
+              <div>
+                <label>Student Name (Editable for Printout)</label>
+                <input type="text" value="${escapeAttr(ev.student_name)}" data-student-name="${idx}" />
+              </div>
+              <div style="display: flex; align-items: flex-end; gap: 0.65rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary" data-download-pdf="${idx}">
+                  Download Marked PDF
+                </button>
+                <button type="button" class="btn btn-secondary" data-print-pdf="${idx}">
+                  Open &amp; Print PDF
+                </button>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+              <label>Overall Teacher Feedback</label>
+              <textarea rows="2" data-overall-comment="${idx}">${escapeHtml(ev.overall_teacher_comment)}</textarea>
+            </div>
+
+            <h3 style="font-size: 0.98rem; color: var(--navy); margin-top: 1.25rem;">
+              Question-by-Question Mark Allocation &amp; Corrective Feedback
+            </h3>
+            <div id="questionsList_${idx}"></div>
+          </div>
+        `;
+
+        resultsContainer.appendChild(panel);
+
+        // Render questions inside panel
+        const qListEl = panel.querySelector(`#questionsList_${idx}`);
+        ev.questions.forEach((q, qIdx) => {
+          const isFull = Number(q.teacher_mark) >= Number(q.max_marks);
+          const qDiv = document.createElement("div");
+          qDiv.className = `question-item ${isFull ? "full-marks" : "partial-marks"}`;
+          qDiv.id = `qCard_${idx}_${qIdx}`;
+
+          const selfBadge = (q.student_self_mark !== null && q.student_self_mark !== undefined)
+            ? `<span>| Student Self-Mark: <strong>${q.student_self_mark}/${q.max_marks}</strong></span>`
+            : "";
+
+          qDiv.innerHTML = `
+            <div class="q-top">
+              <div class="q-title">Q${escapeHtml(q.question_number)}: ${escapeHtml(q.question_topic)}</div>
+              <div class="q-mark-controls">
+                <label style="margin:0;">Teacher Mark:</label>
+                <input type="number" min="0" max="${q.max_marks}" step="1" value="${q.teacher_mark}"
+                       data-q-mark="${idx}:${qIdx}" />
+                <span style="font-weight:700; color: var(--muted);">/ ${q.max_marks}</span>
+              </div>
+            </div>
+            <div class="q-meta">
+              <strong>Student Attempt:</strong> ${escapeHtml(q.student_answer_summary)}
+            </div>
+            <div class="q-meta">
+              <strong>Moderation:</strong> ${escapeHtml(q.self_mark_moderation_note)} ${selfBadge}
+            </div>
+            <div style="margin-top: 0.5rem;">
+              <label style="font-size: 0.8rem;">Correct Answer &amp; Feedback (Printed when less than full marks)</label>
+              <textarea rows="2" data-q-feedback="${idx}:${qIdx}">${escapeHtml(q.feedback_and_correct_answer)}</textarea>
+            </div>
+          `;
+          qListEl.appendChild(qDiv);
+        });
+      });
+
+      bindDynamicEvents();
+    }
+
+    function bindDynamicEvents() {
+      // Student name edits
+      document.querySelectorAll("[data-student-name]").forEach(input => {
+        input.addEventListener("input", e => {
+          const idx = Number(e.target.dataset.studentName);
+          state.results[idx].evaluation.student_name = e.target.value;
+        });
+      });
+
+      // Overall comment edits
+      document.querySelectorAll("[data-overall-comment]").forEach(textarea => {
+        textarea.addEventListener("input", e => {
+          const idx = Number(e.target.dataset.overallComment);
+          state.results[idx].evaluation.overall_teacher_comment = e.target.value;
+        });
+      });
+
+      // Question mark overrides
+      document.querySelectorAll("[data-q-mark]").forEach(input => {
+        input.addEventListener("input", e => {
+          const [idx, qIdx] = e.target.dataset.qMark.split(":").map(Number);
+          const ev = state.results[idx].evaluation;
+          const q = ev.questions[qIdx];
+          const clamped = Math.max(0, Math.min(Number(q.max_marks), Math.floor(Number(e.target.value || 0))));
+          q.teacher_mark = clamped;
+
+          // Update card highlight
+          const qCard = document.getElementById(`qCard_${idx}_${qIdx}`);
+          qCard.className = `question-item ${clamped >= q.max_marks ? "full-marks" : "partial-marks"}`;
+
+          // Recalculate total
+          ev.total_teacher_mark = ev.questions.reduce((sum, item) => sum + Number(item.teacher_mark || 0), 0);
+          const badge = document.getElementById(`teacherTotalBadge_${idx}`);
+          badge.textContent = `Formal Teacher Mark: ${ev.total_teacher_mark} / ${ev.total_max_marks}`;
+        });
+      });
+
+      // Question feedback edits
+      document.querySelectorAll("[data-q-feedback]").forEach(textarea => {
+        textarea.addEventListener("input", e => {
+          const [idx, qIdx] = e.target.dataset.qFeedback.split(":").map(Number);
+          state.results[idx].evaluation.questions[qIdx].feedback_and_correct_answer = e.target.value;
+        });
+      });
+
+      // Download Individual Marked PDF
+      document.querySelectorAll("[data-download-pdf]").forEach(btn => {
+        btn.addEventListener("click", async e => {
+          const idx = Number(e.currentTarget.dataset.downloadPdf);
+          const item = state.results[idx];
+          try {
+            const pdfBytes = await buildPrintableMarkedPdf(item.evaluation, item.originalBytes);
+            const safeStudent = item.evaluation.student_name.replace(/[^a-zA-Z0-9_-]+/g, "_") || "Student";
+            triggerDownload(pdfBytes, `MARKED_${safeStudent}_${item.fileName}`);
+          } catch (err) {
+            showStatus(`PDF generation error: ${err.message}`, "error");
+          }
+        });
+      });
+
+      // Open & Print PDF in new tab
+      document.querySelectorAll("[data-print-pdf]").forEach(btn => {
+        btn.addEventListener("click", async e => {
+          const idx = Number(e.currentTarget.dataset.printPdf);
+          const item = state.results[idx];
+          try {
+            const pdfBytes = await buildPrintableMarkedPdf(item.evaluation, item.originalBytes);
+            openForPrinting(pdfBytes);
+          } catch (err) {
+            showStatus(`PDF preview error: ${err.message}`, "error");
+          }
+        });
+      });
+    }
+
+    // Batch ZIP Download
+    downloadAllZipBtn.addEventListener("click", async () => {
+      try {
+        downloadAllZipBtn.disabled = true;
+        downloadAllZipBtn.textContent = "Building ZIP Packet...";
+        const zip = new JSZip();
+
+        for (const item of state.results) {
+          const pdfBytes = await buildPrintableMarkedPdf(item.evaluation, item.originalBytes);
+          const safeStudent = item.evaluation.student_name.replace(/[^a-zA-Z0-9_-]+/g, "_") || "Student";
+          zip.file(`MARKED_${safeStudent}_${item.fileName}`, pdfBytes);
+        }
+
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        triggerDownload(zipBlob, "All_Marked_Student_Scripts.zip", "application/zip");
+      } catch (err) {
+        showStatus(`Failed to create ZIP: ${err.message}`, "error");
+      } finally {
+        downloadAllZipBtn.disabled = false;
+        downloadAllZipBtn.textContent = "Download All Marked Scripts (.ZIP for Batch Printing)";
+      }
+    });
+
+    // Main Mark & Moderate Handler
+    markBtn.addEventListener("click", async () => {
+      const apiKey = apiKeyInput.value.trim();
+      const markSchemeFile = markSchemeInput.files[0];
+      const studentFiles = Array.from(studentScriptsInput.files);
+
+      if (!apiKey) {
+        showStatus("Please enter your Gemini API Key before marking.", "error");
+        return;
+      }
+      if (!markSchemeFile) {
+        showStatus("Please upload the Official Mark Scheme PDF.", "error");
+        return;
+      }
+      if (studentFiles.length === 0) {
+        showStatus("Please upload at least one Student Exam Script PDF.", "error");
+        return;
+      }
+
+      markBtn.disabled = true;
+      markBtn.innerHTML = `<span class="spinner"></span> Marking Scripts...`;
+      state.results = [];
+      resultsContainer.innerHTML = "";
+
+      try {
+        showStatus("Reading Mark Scheme PDF...", "info");
+        const markSchemeData = await readPdfFile(markSchemeFile);
+
+        for (let i = 0; i < studentFiles.length; i++) {
+          const file = studentFiles[i];
+          showStatus(`Marking script ${i + 1} of ${studentFiles.length}: ${file.name}...`, "info");
+
+          const studentData = await readPdfFile(file);
+          const evaluation = await gradeExamWithGemini(
+            markSchemeData.base64,
+            studentData.base64,
+            apiKey,
+            modelSelect.value
+          );
+
+          state.results.push({
+            id: `${Date.now()}_${i}`,
+            fileName: file.name,
+            originalBytes: studentData.arrayBuffer,
+            evaluation
+          });
+        }
+
+        renderResults();
+        showStatus(`Completed marking ${state.results.length} script(s). Review marks below and download or print.`, "success");
+      } catch (err) {
+        showStatus(`Error during marking: ${err.message}`, "error");
+      } finally {
+        markBtn.disabled = false;
+        markBtn.textContent = "Mark & Moderate Uploaded Scripts";
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+  </script>
+</body>
+</html>
