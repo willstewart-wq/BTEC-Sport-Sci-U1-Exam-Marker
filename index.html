@@ -384,8 +384,8 @@
         <div>
           <label for="modelSelect">Marking Model</label>
           <select id="modelSelect">
-            <option value="gemini-2.5-pro" selected>gemini-2.5-pro (Recommended for handwriting &amp; complex mark schemes)</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Faster batch processing)</option>
+            <option value="gemini-3.1-pro-preview" selected>gemini-3.1-pro-preview (Recommended for handwriting &amp; complex mark schemes)</option>
+            <option value="gemini-3-flash-preview">gemini-3-flash-preview (Faster batch processing)</option>
           </select>
           <p class="hint">Reads handwritten diagrams, ticks/crosses, and typed text natively.</p>
         </div>
@@ -718,7 +718,6 @@ Your responsibilities:
             currentLine = candidate;
           } else {
             if (currentLine) lines.push(currentLine);
-            // Break single extra-long tokens if needed
             if (font.widthOfTextAtSize(word, fontSize) > maxWidth) {
               let chunk = "";
               for (const ch of word) {
@@ -742,7 +741,6 @@ Your responsibilities:
 
     // Build Formal Teacher Mark & Feedback Cover Sheet(s) + Merge with Original Student PDF
     async function buildPrintableMarkedPdf(evaluation, originalStudentArrayBuffer) {
-      // Load original student PDF (slice avoids detached ArrayBuffer issues on repeated downloads)
       const finalPdf = await PDFDocument.load(originalStudentArrayBuffer.slice(0));
       const fontRegular = await finalPdf.embedFont(StandardFonts.Helvetica);
       const fontBold = await finalPdf.embedFont(StandardFonts.HelveticaBold);
@@ -879,7 +877,6 @@ Your responsibilities:
 
         ensureSpace(totalCardHeight + 10);
 
-        // Header fill (soft green if full marks, soft amber if marks dropped)
         page.drawRectangle({
           x: margin,
           y: cursorY - headerBoxHeight,
@@ -898,7 +895,6 @@ Your responsibilities:
 
         cursorY -= headerBoxHeight;
 
-        // Body box
         page.drawRectangle({
           x: margin,
           y: cursorY - bodyBoxHeight,
@@ -1017,7 +1013,6 @@ Your responsibilities:
 
         resultsContainer.appendChild(panel);
 
-        // Render questions inside panel
         const qListEl = panel.querySelector(`#questionsList_${idx}`);
         ev.questions.forEach((q, qIdx) => {
           const isFull = Number(q.teacher_mark) >= Number(q.max_marks);
@@ -1058,7 +1053,6 @@ Your responsibilities:
     }
 
     function bindDynamicEvents() {
-      // Student name edits
       document.querySelectorAll("[data-student-name]").forEach(input => {
         input.addEventListener("input", e => {
           const idx = Number(e.target.dataset.studentName);
@@ -1066,7 +1060,6 @@ Your responsibilities:
         });
       });
 
-      // Overall comment edits
       document.querySelectorAll("[data-overall-comment]").forEach(textarea => {
         textarea.addEventListener("input", e => {
           const idx = Number(e.target.dataset.overallComment);
@@ -1074,7 +1067,6 @@ Your responsibilities:
         });
       });
 
-      // Question mark overrides
       document.querySelectorAll("[data-q-mark]").forEach(input => {
         input.addEventListener("input", e => {
           const [idx, qIdx] = e.target.dataset.qMark.split(":").map(Number);
@@ -1083,18 +1075,15 @@ Your responsibilities:
           const clamped = Math.max(0, Math.min(Number(q.max_marks), Math.floor(Number(e.target.value || 0))));
           q.teacher_mark = clamped;
 
-          // Update card highlight
           const qCard = document.getElementById(`qCard_${idx}_${qIdx}`);
           qCard.className = `question-item ${clamped >= q.max_marks ? "full-marks" : "partial-marks"}`;
 
-          // Recalculate total
           ev.total_teacher_mark = ev.questions.reduce((sum, item) => sum + Number(item.teacher_mark || 0), 0);
           const badge = document.getElementById(`teacherTotalBadge_${idx}`);
           badge.textContent = `Formal Teacher Mark: ${ev.total_teacher_mark} / ${ev.total_max_marks}`;
         });
       });
 
-      // Question feedback edits
       document.querySelectorAll("[data-q-feedback]").forEach(textarea => {
         textarea.addEventListener("input", e => {
           const [idx, qIdx] = e.target.dataset.qFeedback.split(":").map(Number);
@@ -1102,7 +1091,6 @@ Your responsibilities:
         });
       });
 
-      // Download Individual Marked PDF
       document.querySelectorAll("[data-download-pdf]").forEach(btn => {
         btn.addEventListener("click", async e => {
           const idx = Number(e.currentTarget.dataset.downloadPdf);
@@ -1117,7 +1105,6 @@ Your responsibilities:
         });
       });
 
-      // Open & Print PDF in new tab
       document.querySelectorAll("[data-print-pdf]").forEach(btn => {
         btn.addEventListener("click", async e => {
           const idx = Number(e.currentTarget.dataset.printPdf);
